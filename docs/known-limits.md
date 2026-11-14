@@ -244,9 +244,21 @@ past and is not corrected retroactively.
   form is refused in JSON.** A route quota, the admin sign-in's among them,
   counts an IPv6 client by its /64
   ([ADR 0462](adr/0462-the-admin-surface-counts-a-network-and-names-an-origin-a-browser-sends.md)); the
-  whole-API limit still counts each address. Past its quota, the panel's own
-  sign-in form is answered the API's 429 in JSON under the panel's headers,
-  not its login page.
+  whole-API limit still counts each address. A line given a /56 or a /48, as
+  many home and business lines are, holds 256 or 65,536 sign-in quotas, and an
+  IPv6 address that embeds an IPv4 one other than as `::ffff:a.b.c.d`
+  (`::a.b.c.d`, the `64:ff9b::/96` translation prefix) is counted by its /64,
+  so behind a translator that forwards no client address every IPv4 client
+  shares one quota (D320). Past its quota, the panel's own sign-in form is
+  answered the API's 429 in JSON under the panel's headers, not its login
+  page.
+- **An admin CORS origin is refused at startup only for a default port or a
+  non-ASCII host.** `ADMIN_CORS_ALLOWED_ORIGINS` is compared as the exact
+  string a browser sends, and ADR 0462's check refuses only those two
+  spellings; an entry with an empty port (`https://panel.example.com:`), a
+  port with a leading zero (`:0443`), an IPv6 literal not in its shortest form
+  or an IPv4 shorthand (`127.1`) starts and turns its panel away without a
+  word. Write the origin as the browser's address bar shows it (D321).
 - **The audit log's path filter is exact, and a credential write's path
   carries its customer.** `GET /admin/v1/audit-log?path=…` matches one path,
   so since ADR 0434 it lists one customer's credential writes; every
