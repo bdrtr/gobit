@@ -419,6 +419,10 @@ delivery, a return's opening and withdrawal, a back-in-stock alert
 (ADR 0448) and an order's transfer (ADR 0450) are of the second kind: nothing
 inside gobit subscribes to them, `webhook-out` carries them, and a plugin hears
 them with `Host.Subscribe`.
+A plugin spells every topic and field below with `core/events`
+([ADR 0463](adr/0463-an-in-process-subscriber-spells-a-topic-as-gobit-publishes-it.md)),
+`events.OrderPlaced` and `events.FieldOrderID`, so a rename is a compile
+error rather than a subscription that stops hearing.
 `fulfillment.returned` is the carrier bringing a parcel back undelivered;
 `order.return_*` is the customer's return record. There is no transition hook
 beside the bus.

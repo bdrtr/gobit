@@ -9,6 +9,17 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+### Added
+
+- **A plugin spells the bus's topics and fields with `core/events`**
+  (ADR 0463). The eighteen topics gobit publishes and the thirty payload
+  fields they carry are string constants, `events.OrderPlaced` and
+  `events.FieldOrderID` among them, each topic's documentation linking the
+  fields its payload carries, `customer_id` and `cart_id` included. A plugin
+  subscribing through `Host.Subscribe` that spells them so meets a rename as
+  a compile error, not a subscription that stops hearing. A test holds the
+  package to the publishers in both directions.
+
 ## [0.16.0] — 2026-11-14
 
 Five records found by reviewing what v0.15.0 shipped: a shopper's transfer

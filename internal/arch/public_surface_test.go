@@ -36,6 +36,7 @@ var publishedPackages = []string{
 	"core/errors",
 	"core/eventbus",
 	"core/eventbus/outbox",
+	"core/events",
 	"core/http",
 	"core/http/redisguard",
 	"core/identitytest",
