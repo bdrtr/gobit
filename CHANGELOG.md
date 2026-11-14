@@ -9,6 +9,16 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-11-14
+
+Five records found by reviewing what v0.15.0 shipped: a shopper's transfer
+request reaches only a guest's order, the admin search folds an ASCII capital
+I on every cluster, and the admin surface a panel on its own host meets is
+corrected. Order migration 000047, customer 000009 and review 000006 rebuild
+the search indexes as the installation starts, holding off writes to their
+tables while they build; see `docs/operating.md`. Go 1.26.11 is required.
+Take gobit and both `contrib/` modules at v0.16.0 together.
+
 ### Breaking changes
 
 - **A shopper asks only for a guest's order** (ADR 0459, D314). **For
@@ -21,6 +31,13 @@ design. It is fixed with `1.0.0`.
   Accepting a request written on a customer's order before this release
   answers 409 `order_not_transferable`, and accepting one for a receiver the
   customer module erased answers 409 `order_transfer_receiver_unknown`.
+
+- **An admin CORS origin no browser sends stops the installation**
+  (ADR 0462, D318). **For operators:** `ADMIN_CORS_ALLOWED_ORIGINS` refuses at
+  startup an entry with its scheme's default port
+  (`https://panel.example.com:443`) or a host outside ASCII, where v0.15.0
+  took it and matched no request; write the origin without the port and the
+  host as its `xn--` name.
 
 - **Go 1.26.11 is required.** **For every module that requires gobit:** the
   `go` line of gobit's `go.mod`, and of a project `gobit new` writes, is

@@ -292,7 +292,7 @@ make rename-module MODULE=github.com/user/repo
 
 ## Version
 
-Current version: **v0.15.0**. For the changes, see
+Current version: **v0.16.0**. For the changes, see
 [`CHANGELOG.md`](../CHANGELOG.md). Which roadmap phase covers what is in the
 README's phase-status table.
 
@@ -584,6 +584,34 @@ confirmation included, and the payload gains `tag` (ADR 0446). Offering
 order transfers needs the template `order.transfer_requested` in the
 notification provider; without it a request is withdrawn and answered 503
 (ADR 0450).
+
+- **v0.16.0** — five records from a review of what v0.15.0 shipped: a path
+  no route takes is answered in the error envelope
+  ([ADR 0458](adr/0458-a-path-no-route-takes-is-answered-in-the-envelope.md)),
+  a shopper asks only for a guest's order
+  ([ADR 0459](adr/0459-a-shopper-asks-only-for-a-guests-order.md)), an ASCII
+  capital I folds on every cluster
+  ([ADR 0460](adr/0460-an-ascii-capital-i-folds-on-every-cluster.md)), a panel
+  may send a product write's `If-Match`
+  ([ADR 0461](adr/0461-a-panel-may-name-the-version-it-read.md)), and the
+  admin surface counts an IPv6 client by its /64 and refuses an origin no
+  browser sends
+  ([ADR 0462](adr/0462-the-admin-surface-counts-a-network-and-names-an-origin-a-browser-sends.md)),
+  D313–D319.
+
+**From v0.16.0 Go 1.26.11 is required**, and an `ADMIN_CORS_ALLOWED_ORIGINS`
+entry with its scheme's default port or a host outside ASCII stops the
+installation at startup (ADR 0462): write `https://panel.example.com`, not
+`https://panel.example.com:443`, and an internationalised host as its `xn--`
+name. A route quota, the sign-in quota's included, counts an IPv6 client by
+its /64, so hosts sharing one /64 share one bucket. Order migration 000047,
+customer 000009 and review 000006 replace each module's search document and
+rebuild its index without `CONCURRENTLY`, holding off writes to `orders`,
+`order_addresses`, `customer` and `reviews` while they build, as v0.15.0's
+first build did, so start the upgrade at a quiet hour. A shopper's transfer
+request on an order that has a customer, one written before the upgrade
+included, is now refused with 409 `order_not_transferable`; an operator moves
+such an order at `POST /admin/v1/orders/{id}/transfers` (ADR 0459).
 
 Throughout `0.x`, **breaking changes may arrive in minor versions**: the API
 surface is not frozen yet. It freezes with `1.0.0`.
