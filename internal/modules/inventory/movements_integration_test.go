@@ -168,7 +168,7 @@ func TestTheSchemaRefusesAMovementThatCannotBeTrue(t *testing.T) {
 			constraint: "inventory_movements_after_nonneg",
 		},
 		{
-			name: "a reason nobody defined", reason: "transfer", delta: 1, after: 11,
+			name: "a reason nobody defined", reason: "transfer_out", delta: 1, after: 11,
 			constraint: "inventory_movements_reason_valid",
 		},
 		{

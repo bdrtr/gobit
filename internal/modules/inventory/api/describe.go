@@ -265,6 +265,23 @@ func describeLevels(d *openapi.Doc) {
 				d.Item(inventoryLevelDTO{})),
 		},
 	})
+
+	// A transfer answers 200 for the reason the two above do: it changes two
+	// quantities that are already there and creates no resource of its own.
+	d.Describe(http.MethodPost, pathItemTransfers, openapi.Operation{
+		Summary: "Moves units of the item from one location to another in one write; units that " +
+			"complete an order waiting for them at the destination are deducted for it in the same write.",
+		Description: "Both levels change in one transaction or neither does. Both locations have to be " +
+			"open and both levels have to exist; the source keeps at least what it has reserved, and a " +
+			"move it cannot cover answers 409 `inventory_insufficient_stock`. The ledger shows the move " +
+			"as two `transfer` movements, the source's negative and the destination's positive, whose " +
+			"`reference` is the transfer's `id` (ADR 0464).",
+		RequestBody: d.RequestBody(transferRequest{}),
+		Responses: map[string]any{
+			"200": openapi.Response("The transfer's id and the two levels after it",
+				d.Item(transferDTO{})),
+		},
+	})
 }
 
 // pagingParameters returns the query parameters [parsePage] reads.

@@ -15,7 +15,7 @@ import (
 // # It is also the answer to "who"
 //
 // The ledger carries no actor column, and this is the field that stands in its
-// place. Three of the reasons come from an admin request, which `audit_log`
+// place. Four of the reasons come from an admin request, which `audit_log`
 // already records together with the caller; the rest come from a flow with no
 // person behind it. So a reader who wants a name knows from the reason
 // whether there is one to look for and where — which is more than a nullable
@@ -35,8 +35,8 @@ const (
 	// number made, in either direction.
 	MovementStockCount MovementReason = "stock_count"
 	// MovementAdjustment is an operator moving the count by a delta they chose,
-	// which is AdjustInventory reached from the admin API: breakage, a
-	// correction, a transfer recorded by hand.
+	// which is AdjustInventory reached from the admin API: breakage or a
+	// correction. A move between locations is a MovementTransfer (ADR 0464).
 	MovementAdjustment MovementReason = "adjustment"
 	// MovementSale is a confirmed reservation, either ConfirmReservation called
 	// by the checkout saga or the fill of a backordered line's claim (ADR 0392):
@@ -69,6 +69,13 @@ const (
 	// the expected supplier receipt they close (ADR 0399); it names that
 	// receipt, and its delta is always positive.
 	MovementSupplierReceipt MovementReason = "supplier_receipt"
+	// MovementTransfer is units an operator moved from one of the shop's
+	// locations to another, which the service's TransferInventory writes as TWO rows
+	// in one transaction: the source's negative delta and the destination's
+	// positive one, both naming the same transfer id as their reference
+	// (ADR 0464). Neither row is an arrival or a correction; the pair is one
+	// physical move, and the reference is how a reader puts it back together.
+	MovementTransfer MovementReason = "transfer"
 )
 
 // ErrMovementAlreadyRecorded says the units an act puts back are already back.
@@ -86,7 +93,7 @@ var ErrMovementAlreadyRecorded = errors.New(
 func (r MovementReason) Valid() bool {
 	switch r {
 	case MovementStockCount, MovementAdjustment, MovementSale, MovementReturnRestock,
-		MovementReplacement, MovementCancellation, MovementSupplierReceipt:
+		MovementReplacement, MovementCancellation, MovementSupplierReceipt, MovementTransfer:
 		return true
 	default:
 		return false
@@ -99,7 +106,8 @@ func (r MovementReason) Valid() bool {
 // cancellation at the act that put them back -- the order's cancellation or the
 // canceled parcel for a written-off line, and the replacement's reservation for
 // a recalled replacement (ADR 0239); and a supplier receipt at the expected
-// receipt it closes. The other four point at nothing:
+// receipt it closes; and a transfer at the transfer whose other half is the
+// second row naming it (ADR 0464). The other four point at nothing:
 // an operator's count, an operator's correction, goods arriving back, and a
 // replacement leaving are all facts about the warehouse rather than about a
 // record somewhere else.
@@ -108,7 +116,8 @@ func (r MovementReason) Valid() bool {
 // because a reference on the wrong reason is a column an operator would read as
 // meaning something.
 func (r MovementReason) CarriesAReference() bool {
-	return r == MovementSale || r == MovementCancellation || r == MovementSupplierReceipt
+	return r == MovementSale || r == MovementCancellation || r == MovementSupplierReceipt ||
+		r == MovementTransfer
 }
 
 // String returns the text representation of the reason.
@@ -130,10 +139,11 @@ func (r MovementReason) LeavesAgainstAPromise() bool {
 // admin request, which is to say whether `audit_log` holds a caller for it.
 //
 // It exists so the mapping is written ONCE. The reader publishes it as a field,
-// and an operator reading a movement should not have to remember which of seven
+// and an operator reading a movement should not have to remember which of eight
 // reasons has a person behind it.
 func (r MovementReason) FromAdminRequest() bool {
-	return r == MovementStockCount || r == MovementAdjustment || r == MovementSupplierReceipt
+	return r == MovementStockCount || r == MovementAdjustment || r == MovementSupplierReceipt ||
+		r == MovementTransfer
 }
 
 // Movement is one change to the physical count of an item at a location.
@@ -171,7 +181,8 @@ type Movement struct {
 	// point at: the order for a sale; for a cancellation, the act that put the
 	// units back -- the order's cancellation or the canceled parcel of a
 	// written-off line, or the reservation of a recalled replacement (ADR 0239);
-	// the supplier receipt for a supplier receipt.
+	// the supplier receipt for a supplier receipt; for a transfer, the transfer
+	// id its two rows share (ADR 0464).
 	//
 	// Empty for every other reason. Two things rest on it — a sale's reference is
 	// how a later cancellation finds the LOCATION its units were taken from, and a
@@ -233,4 +244,19 @@ type MovementFilter struct {
 	After page.Cursor
 	// Limit is how many rows to return.
 	Limit int64
+}
+
+// Transfer is one move of units between two of the shop's locations, as the
+// service wrote it (ADR 0464).
+//
+// It has no table of its own. The ledger holds it as two [MovementTransfer]
+// rows whose Reference is ID, and the levels hold what it left behind.
+type Transfer struct {
+	// ID is the "invtrf_" prefixed id both ledger rows name as their reference.
+	ID string
+	// From is the source level after the units left it.
+	From InventoryLevel
+	// To is the destination level after the units arrived and any claim waiting
+	// there was filled (ADR 0392).
+	To InventoryLevel
 }

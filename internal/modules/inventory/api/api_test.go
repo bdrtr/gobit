@@ -48,6 +48,9 @@ type fakeInventory struct {
 	lastReceiptList    service.ListSupplierReceiptsInput
 	lastReceiptID      string
 	lastReceived       int64
+	// transfer is what a transfer answers; lastTo is the destination asked for.
+	transfer models.Transfer
+	lastTo   string
 }
 
 // That the fake satisfies the surface the handler expects is verified at
@@ -117,6 +120,14 @@ func (f *fakeInventory) SetInventoryLevel(_ context.Context, itemID, locationID 
 func (f *fakeInventory) AdjustInventory(_ context.Context, itemID, locationID string, delta int64) (models.InventoryLevel, error) {
 	f.lastID, f.lastLocationID, f.lastDelta = itemID, locationID, delta
 	return f.level, f.err
+}
+
+// TransferInventory records the move the handler assembled.
+func (f *fakeInventory) TransferInventory(
+	_ context.Context, itemID, fromLocationID, toLocationID string, quantity int64,
+) (models.Transfer, error) {
+	f.lastID, f.lastLocationID, f.lastTo, f.lastDelta = itemID, fromLocationID, toLocationID, quantity
+	return f.transfer, f.err
 }
 
 // ListMovements records the listing input the handler assembled.
@@ -453,6 +464,66 @@ func TestAdjustLevelDeltaRequired(t *testing.T) {
 		"/admin/v1/inventory-items/invitem_1/levels/sloc_1/adjust", `{}`)
 
 	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code)
+}
+
+// TestTransferCarriesBothLocationsAndAnswersBothLevels verifies that the body
+// reaches the service as one move and that the answer names the transfer and
+// both levels after it (ADR 0464).
+func TestTransferCarriesBothLocationsAndAnswersBothLevels(t *testing.T) {
+	router, svc := newRouter(t)
+	svc.transfer = models.Transfer{
+		ID:   "invtrf_1",
+		From: models.InventoryLevel{ID: "invlevel_a", LocationID: "sloc_a", StockedQuantity: 7},
+		To:   models.InventoryLevel{ID: "invlevel_b", LocationID: "sloc_b", StockedQuantity: 3, ReservedQuantity: 1},
+	}
+
+	rec := sendRequestWithBody(t, router, http.MethodPost, "/admin/v1/inventory-items/invitem_1/transfers",
+		`{"from_location_id":"sloc_a","to_location_id":"sloc_b","quantity":3}`)
+
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	assert.Equal(t, "invitem_1", svc.lastID)
+	assert.Equal(t, "sloc_a", svc.lastLocationID)
+	assert.Equal(t, "sloc_b", svc.lastTo)
+	assert.Equal(t, int64(3), svc.lastDelta)
+
+	data, ok := jsonBody(t, rec)["data"].(map[string]any)
+	require.True(t, ok, rec.Body.String())
+	assert.Equal(t, "invtrf_1", data["id"])
+	from, ok := data["from"].(map[string]any)
+	require.True(t, ok)
+	to, ok := data["to"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "sloc_a", from["location_id"])
+	assert.InDelta(t, 7, from["stocked_quantity"], 0)
+	assert.Equal(t, "sloc_b", to["location_id"])
+	assert.InDelta(t, 2, to["available_quantity"], 0)
+}
+
+// TestTransferQuantityRequired verifies that a body with no quantity is a 422
+// and never reaches the service: a missing quantity is not a move of zero.
+func TestTransferQuantityRequired(t *testing.T) {
+	router, svc := newRouter(t)
+
+	rec := sendRequestWithBody(t, router, http.MethodPost, "/admin/v1/inventory-items/invitem_1/transfers",
+		`{"from_location_id":"sloc_a","to_location_id":"sloc_b"}`)
+
+	assert.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+	assert.Empty(t, svc.lastID)
+}
+
+// TestTransferAnswersTheServicesConflict verifies that a refused move keeps
+// the service's code, the one an adjustment that went too far answers.
+func TestTransferAnswersTheServicesConflict(t *testing.T) {
+	router, svc := newRouter(t)
+	svc.err = errors.Conflict(service.CodeInsufficientStock, "not enough")
+
+	rec := sendRequestWithBody(t, router, http.MethodPost, "/admin/v1/inventory-items/invitem_1/transfers",
+		`{"from_location_id":"sloc_a","to_location_id":"sloc_b","quantity":30}`)
+
+	require.Equal(t, http.StatusConflict, rec.Code)
+	apiErr, ok := jsonBody(t, rec)["error"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, service.CodeInsufficientStock, apiErr["code"])
 }
 
 // TestStockIsNotOpenToTheStore verifies that no store route is defined: the

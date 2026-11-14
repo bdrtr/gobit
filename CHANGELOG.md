@@ -20,6 +20,19 @@ design. It is fixed with `1.0.0`.
   a compile error, not a subscription that stops hearing. A test holds the
   package to the publishers in both directions.
 
+- **A transfer moves stock between two locations in one write** (ADR 0464).
+  **For integrators:** `POST /admin/v1/inventory-items/{id}/transfers` with
+  `{"from_location_id", "to_location_id", "quantity"}` moves the units under
+  the `inventory:write` scope and answers the transfer's `id` and both levels
+  after it, or changes neither. Both locations have to be open and both
+  levels have to exist; a source that cannot keep what it has reserved
+  answers 409 `inventory_insufficient_stock`, and a claim waiting at the
+  destination is filled in the same write. The ledger shows the move as two
+  movements of the new reason `transfer`, whose `reference` is the
+  transfer's `id`. A move written as two adjustments can be replaced by one
+  call. Inventory migration 000010 widens the movement reasons; rolling it
+  back rewrites `transfer` rows as adjustments naming nothing.
+
 ## [0.16.0] — 2026-11-14
 
 Five records found by reviewing what v0.15.0 shipped: a shopper's transfer

@@ -537,7 +537,11 @@ func TestTheReverseMigrationKeepsTheArithmetic(t *testing.T) {
 	    VALUES ('invmov_down', 'invitem_down', 'sloc_down', 'supplier_receipt', 4, 4, 'invsup_down')`)
 	require.NoError(t, err)
 
-	require.NoError(t, db.MigrateDown(ctx, dsn, src, inventory.ModuleName, 1))
+	// The steps are counted from the set rather than written down: 000009 and
+	// every migration after it, which a literal 1 stopped being once 000010
+	// was added.
+	require.NoError(t, db.MigrateDown(ctx, dsn, src, inventory.ModuleName,
+		int(highestMigrationVersion(t, src))-8))
 
 	var reason string
 	var reference *string

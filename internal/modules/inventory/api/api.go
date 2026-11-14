@@ -52,6 +52,9 @@ const (
 	pathItem               = "/admin/v1/inventory-items/{id}"
 	pathItemLevels         = "/admin/v1/inventory-items/{id}/levels"
 	pathItemLevelAdjust    = "/admin/v1/inventory-items/{id}/levels/{location_id}/adjust"
+	// A move between two of the item's levels hangs off the ITEM, because it
+	// names two locations and belongs to neither (ADR 0464).
+	pathItemTransfers = "/admin/v1/inventory-items/{id}/transfers"
 	// The ledger hangs off the ITEM rather than being a top-level resource,
 	// because the question it answers is "what happened to this item" and there
 	// is no listing across items — the index leads on the item for the same
@@ -134,6 +137,11 @@ type Inventory interface {
 	SetInventoryLevel(ctx context.Context, itemID, locationID string, stockedQty int64) (models.InventoryLevel, error)
 	// AdjustInventory changes the physical quantity by delta.
 	AdjustInventory(ctx context.Context, itemID, locationID string, delta int64) (models.InventoryLevel, error)
+	// TransferInventory moves units from one level of the item to another in
+	// one write.
+	TransferInventory(
+		ctx context.Context, itemID, fromLocationID, toLocationID string, quantity int64,
+	) (models.Transfer, error)
 	// ListMovements returns a page of the item's stock movements, newest first.
 	ListMovements(ctx context.Context, in service.ListMovementsInput) ([]models.Movement, error)
 	// ListBackorders returns a page of the item's claims in queue order.
@@ -202,6 +210,9 @@ func (h *Handler) Routes(r chi.Router) {
 	read.Get(pathItemLevels, h.listLevels)
 	write.Post(pathItemLevels, h.setLevel)
 	write.Post(pathItemLevelAdjust, h.adjustLevel)
+	// A transfer writes the two levels an adjustment writes one of, so it asks
+	// for the same scope (ADR 0464).
+	write.Post(pathItemTransfers, h.transferStock)
 
 	// The ledger is READ authority and not a third scope. The module's
 	// dictionary is deliberately two entries (see above), and this listing shows
@@ -527,6 +538,50 @@ func (h *Handler) adjustLevel(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	corehttp.WriteJSON(ctx, w, http.StatusOK, singleEnvelope{Data: toLevelDTO(level)})
+}
+
+// transferRequest is the body of POST /admin/v1/inventory-items/{id}/transfers.
+type transferRequest struct {
+	FromLocationID string `json:"from_location_id"`
+	ToLocationID   string `json:"to_location_id"`
+	// Quantity is required; it is a pointer so that a missing one is told from
+	// a zero.
+	Quantity *int64 `json:"quantity"`
+}
+
+// transferDTO is a transfer's answer: the id both ledger rows name as their
+// reference, and the two levels after the move.
+type transferDTO struct {
+	ID   string            `json:"id"`
+	From inventoryLevelDTO `json:"from"`
+	To   inventoryLevelDTO `json:"to"`
+}
+
+// transferStock moves units between two of the item's levels in one write.
+func (h *Handler) transferStock(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+
+	var body transferRequest
+	if err := decodeBody(w, r, &body); err != nil {
+		corehttp.WriteError(ctx, w, err)
+		return
+	}
+	if body.Quantity == nil {
+		corehttp.WriteError(ctx, w, coreerrors.Invalid(codeInvalidRequest, "quantity is required"))
+		return
+	}
+
+	transfer, err := h.svc.TransferInventory(ctx,
+		chi.URLParam(r, "id"), body.FromLocationID, body.ToLocationID, *body.Quantity)
+	if err != nil {
+		corehttp.WriteError(ctx, w, err)
+		return
+	}
+	corehttp.WriteJSON(ctx, w, http.StatusOK, singleEnvelope{Data: transferDTO{
+		ID:   transfer.ID,
+		From: toLevelDTO(transfer.From),
+		To:   toLevelDTO(transfer.To),
+	}})
 }
 
 // --- envelopes, DTOs and helpers ---------------------------------------------

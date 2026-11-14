@@ -119,6 +119,12 @@ var writeEndpoints = map[string]struct {
 	"adjusting a level": {
 		http.MethodPost, "/admin/v1/inventory-items/iitem_1/levels/sloc_1/adjust", `{"delta":3}`,
 	},
+	// A transfer writes two levels and asks for what adjusting one does
+	// (ADR 0464).
+	"transferring between levels": {
+		http.MethodPost, "/admin/v1/inventory-items/iitem_1/transfers",
+		`{"from_location_id":"sloc_1","to_location_id":"sloc_2","quantity":3}`,
+	},
 	// Units a supplier owes are recorded, received and canceled as writes: a
 	// receipt changes the stock the shop sells (ADR 0399).
 	"recording a supplier receipt": {

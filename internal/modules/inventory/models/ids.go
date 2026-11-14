@@ -25,6 +25,10 @@ const (
 	BackorderIDPrefix = "invbo_"
 	// SupplierReceiptIDPrefix is the prefix of expected supplier receipt ids.
 	SupplierReceiptIDPrefix = "invsup_"
+	// TransferIDPrefix is the prefix of the id a transfer's two ledger rows
+	// share as their reference (ADR 0464). A transfer has no table of its own;
+	// the id names the pair.
+	TransferIDPrefix = "invtrf_"
 )
 
 // idEncoding is the padless encoding over the Crockford Base32 alphabet. A
@@ -58,6 +62,9 @@ func NewBackorderID() string { return newID(BackorderIDPrefix, time.Now()) }
 
 // NewSupplierReceiptID produces a new expected supplier receipt id.
 func NewSupplierReceiptID() string { return newID(SupplierReceiptIDPrefix, time.Now()) }
+
+// NewTransferID produces a new transfer id.
+func NewTransferID() string { return newID(TransferIDPrefix, time.Now()) }
 
 // newID produces a prefixed, time-ordered and unique id.
 //

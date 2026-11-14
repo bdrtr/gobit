@@ -41,6 +41,8 @@ import (
 //
 // WHICH FLOWS TAKE WHICH. [Service.SetInventoryLevel],
 // [Service.AdjustInventory] and [Service.ReceiveSupplierReceipt] take all three;
+// [Service.TransferInventory] takes all three for TWO locations, each step's
+// two rows in location id order;
 // [Service.RecordSupplierReceipt] takes the location and the item, shared.
 // [Service.CloseStockLocation] takes the location alone, exclusively. [Service.Reserve],
 // [Service.ReleaseReservation] and [Service.ConfirmReservation] take the item

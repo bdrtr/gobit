@@ -47,6 +47,13 @@ type fakeStore struct {
 	// real database a violation shows only under a race (as a deadlock); here
 	// the order can be read directly.
 	locks []string
+	// levelLocks records the LOCATION of every level lock, in order: a flow
+	// that locks two levels of one item is proven to take them in a fixed order
+	// rather than in the order its caller named them (ADR 0464).
+	levelLocks []string
+	// sharedLocationLocks records the id of every shared location lock, in
+	// order, for the same proof one step earlier.
+	sharedLocationLocks []string
 	// availableCalls is the number of calls to the batched availability query.
 	availableCalls int
 
@@ -213,6 +220,9 @@ func (f *fakeStore) LockStockLocationShared(ctx context.Context, id string) (mod
 		return models.StockLocation{}, err
 	}
 	f.recordLock("location")
+	f.mu.Lock()
+	f.sharedLocationLocks = append(f.sharedLocationLocks, id)
+	f.mu.Unlock()
 	return f.GetStockLocation(ctx, id)
 }
 
@@ -396,6 +406,9 @@ func (f *fakeStore) LockInventoryLevel(ctx context.Context, itemID, locationID s
 		return models.InventoryLevel{}, err
 	}
 	f.recordLock("level")
+	f.mu.Lock()
+	f.levelLocks = append(f.levelLocks, locationID)
+	f.mu.Unlock()
 	return f.GetInventoryLevel(ctx, itemID, locationID)
 }
 

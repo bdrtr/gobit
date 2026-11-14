@@ -240,11 +240,12 @@ func (s *Service) GetStockLocation(ctx context.Context, id string) (models.Stock
 // # What a closed location owes
 //
 // Its levels DO NOT move and are NOT zeroed. Moving stock between warehouses is
-// a transfer, which this module has no primitive for and cannot invent in a
-// close; zeroing it would destroy a physical count silently, which
+// a transfer, which the operator chooses the destination of
+// ([Service.TransferInventory], ADR 0464) and a close cannot choose for them;
+// zeroing it would destroy a physical count silently, which
 // [Service.SetInventoryLevel] already refuses to do for promised stock. So the
 // close does not empty the location — it REFUSES until the operator has, with
-// the same two calls they use every day. What it costs is that closing a
+// the transfer or the adjustment they use every day. What it costs is that closing a
 // warehouse is a sequence rather than a button, and what it buys is that the
 // availability reads keep summing inventory_levels with no join to this table:
 // a closed location adds nothing to those sums because it holds nothing.

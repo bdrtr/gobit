@@ -65,6 +65,7 @@ func TestIDPrefixes(t *testing.T) {
 		{"item", models.NewInventoryItemID, models.InventoryItemIDPrefix},
 		{"level", models.NewInventoryLevelID, models.InventoryLevelIDPrefix},
 		{"reservation", models.NewReservationID, models.ReservationIDPrefix},
+		{"transfer", models.NewTransferID, models.TransferIDPrefix},
 	}
 
 	for _, tt := range tests {

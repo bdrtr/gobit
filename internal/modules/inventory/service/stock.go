@@ -122,7 +122,8 @@ func stockUnmoved(read *int64, current int64, locationID string) error {
 }
 
 // AdjustInventory raises or lowers the physical quantity by delta, as an
-// OPERATOR'S correction: breakage, a recount, a transfer recorded by hand.
+// OPERATOR'S correction: breakage or a recount. A move between two locations
+// is [Service.TransferInventory] (ADR 0464).
 //
 // The result CANNOT GO NEGATIVE and cannot fall below the reserved quantity; in
 // either case errors.Conflict comes back and nothing is written. The read is
@@ -224,6 +225,110 @@ func (s *Service) adjust(
 		return models.InventoryLevel{}, err
 	}
 	return out, nil
+}
+
+// TransferInventory moves quantity units of an item from one of the shop's
+// locations to another, as ONE write (ADR 0464).
+//
+// Both levels change in one transaction or neither does: a move written as two
+// adjustments leaves, between them, the units counted nowhere or twice, and a
+// second half that fails strands the first. The ledger records the move as two
+// [models.MovementTransfer] rows, the source's negative delta and the
+// destination's positive one, each naming the returned transfer's id as its
+// reference, so a reader of the item's ledger can pair them.
+//
+// The source keeps stocked >= reserved after the move, as an adjustment does,
+// and a move it cannot cover is [CodeInsufficientStock]; a quantity that is not
+// positive, or a source that is its own destination, is invalid. Both locations
+// have to be open ([Service.requireOpenLocation]) and both levels have to
+// exist, as an adjustment requires; a missing item or level is NotFound and
+// nothing is written. The destination's raise fills the claims waiting there
+// exactly as any raise does (ADR 0392), so the level returned for it is the one
+// after the fill.
+//
+// The locks follow the module's order, location, item, level ([Store]), and
+// within each step the two rows are taken in LOCATION ID order rather than in
+// argument order. Two transfers in opposite directions over the same pair would
+// otherwise each hold the level the other waits for, and the database would
+// kill one of them as a deadlock.
+func (s *Service) TransferInventory(
+	ctx context.Context, itemID, fromLocationID, toLocationID string, quantity int64,
+) (models.Transfer, error) {
+	if err := requireText("inventory_item_id", itemID); err != nil {
+		return models.Transfer{}, err
+	}
+	if err := requireText("from_location_id", fromLocationID); err != nil {
+		return models.Transfer{}, err
+	}
+	if err := requireText("to_location_id", toLocationID); err != nil {
+		return models.Transfer{}, err
+	}
+	if quantity <= 0 {
+		return models.Transfer{}, errors.Invalid(CodeInvalidInput,
+			"a transfer moves a positive quantity: %d", quantity)
+	}
+	if fromLocationID == toLocationID {
+		return models.Transfer{}, errors.Invalid(CodeInvalidInput,
+			"a transfer moves units between two locations, and %s is both", fromLocationID)
+	}
+
+	out := models.Transfer{ID: models.NewTransferID()}
+	err := s.store.WithTx(ctx, func(ctx context.Context) error {
+		ordered := lockingOrder(fromLocationID, toLocationID)
+		for _, locationID := range ordered {
+			if err := s.requireOpenLocation(ctx, locationID); err != nil {
+				return err
+			}
+		}
+		if err := s.store.LockInventoryItemShared(ctx, itemID); err != nil {
+			return err
+		}
+		levels := make(map[string]models.InventoryLevel, len(ordered))
+		for _, locationID := range ordered {
+			level, err := s.store.LockInventoryLevel(ctx, itemID, locationID)
+			if err != nil {
+				return err
+			}
+			levels[locationID] = level
+		}
+		source, destination := levels[fromLocationID], levels[toLocationID]
+
+		left := source.StockedQuantity - quantity
+		if left < source.ReservedQuantity {
+			return errors.Conflict(CodeInsufficientStock,
+				"%s cannot give %d units: it holds %d, of which %d are reserved",
+				fromLocationID, quantity, source.StockedQuantity, source.ReservedQuantity)
+		}
+		raised, err := addQuantity(destination.StockedQuantity, quantity)
+		if err != nil {
+			return err
+		}
+
+		out.From, err = s.writeQuantities(ctx, source, left, source.ReservedQuantity,
+			models.MovementTransfer, "", out.ID, "")
+		if err != nil {
+			return err
+		}
+		out.To, err = s.writeQuantities(ctx, destination, raised, destination.ReservedQuantity,
+			models.MovementTransfer, "", out.ID, "")
+
+		return err
+	})
+	if err != nil {
+		return models.Transfer{}, err
+	}
+
+	return out, nil
+}
+
+// lockingOrder returns the two locations in the order their rows are locked:
+// by id, whichever way the units move.
+func lockingOrder(a, b string) []string {
+	if b < a {
+		return []string{b, a}
+	}
+
+	return []string{a, b}
 }
 
 // ListInventoryLevels returns the item's stock levels across every location.

@@ -285,6 +285,12 @@ func describedEndpoints() []endpointExpectation {
 			request: adjustLevelRequest{}, response: inventoryLevelDTO{},
 		},
 		{
+			// A transfer changes two levels that exist and creates nothing, so
+			// 200 (ADR 0464).
+			method: http.MethodPost, path: pathItemTransfers, status: "200",
+			request: transferRequest{}, response: transferDTO{},
+		},
+		{
 			// The ledger's listing is the module's only KEYSET page, so its
 			// envelope carries a cursor instead of a count and an offset
 			// (ADR 0068).

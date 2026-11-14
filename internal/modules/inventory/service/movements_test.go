@@ -407,7 +407,7 @@ func TestAnUnknownItemHasNoHistoryAndSaysSo(t *testing.T) {
 // whether it leaves against a promise (a reservation). An open string would let
 // a caller write its own vocabulary into the one column an operator reads the
 // table by, and a predicate that forgot a reason would publish the wrong answer
-// for every row of it (ADR 0068, ADR 0399).
+// for every row of it (ADR 0068, ADR 0399, ADR 0464).
 func TestEveryReasonSaysWhoAndWhatItNames(t *testing.T) {
 	cases := []struct {
 		reason                models.MovementReason
@@ -421,16 +421,17 @@ func TestEveryReasonSaysWhoAndWhatItNames(t *testing.T) {
 		{models.MovementReplacement, false, false, true},
 		{models.MovementCancellation, false, true, false},
 		{models.MovementSupplierReceipt, true, true, false},
+		{models.MovementTransfer, true, true, false},
 	}
 	for _, tc := range cases {
-		assert.True(t, tc.reason.Valid(), "%q is one of the seven", tc.reason)
+		assert.True(t, tc.reason.Valid(), "%q is one of the eight", tc.reason)
 		assert.Equal(t, tc.fromAdmin, tc.reason.FromAdminRequest(), "%q: from an admin request", tc.reason)
 		assert.Equal(t, tc.references, tc.reason.CarriesAReference(), "%q: carries a reference", tc.reason)
 		assert.Equal(t, tc.promise, tc.reason.LeavesAgainstAPromise(), "%q: names a reservation", tc.reason)
 	}
 
 	assert.False(t, models.MovementReason("").Valid())
-	assert.False(t, models.MovementReason("transfer").Valid())
+	assert.False(t, models.MovementReason("transfer_out").Valid())
 	assert.False(t, models.MovementReason("arrival").Valid())
 }
 
