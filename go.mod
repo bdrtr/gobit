@@ -1,6 +1,6 @@
 module github.com/bdrtr/gobit
 
-go 1.26.9
+go 1.26.11
 
 require (
 	github.com/99designs/gqlgen v0.17.94

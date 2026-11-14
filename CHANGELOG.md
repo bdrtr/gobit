@@ -22,6 +22,14 @@ design. It is fixed with `1.0.0`.
   answers 409 `order_not_transferable`, and accepting one for a receiver the
   customer module erased answers 409 `order_transfer_receiver_unknown`.
 
+- **Go 1.26.11 is required.** **For every module that requires gobit:** the
+  `go` line of gobit's `go.mod`, and of a project `gobit new` writes, is
+  `1.26.11` where v0.15.0 had `1.26.9`, because the standard library of
+  go1.26.9 carries GO-2026-6859 (`net/http`) and GO-2026-6809
+  (`crypto/x509`), which `govulncheck` finds reachable from gobit's own
+  calls. A build under an older toolchain switches to go1.26.11 when
+  `GOTOOLCHAIN` allows it and fails when it is `local`.
+
 ### Security
 
 - **A shopper asks only for a guest's order** (ADR 0459, D314). The
@@ -80,6 +88,13 @@ design. It is fixed with `1.0.0`.
   path with a 404 carrying `route_not_found` and the request's id, as the
   admin surface already did; `corehttp.RouteNotFound` is the handler, for an
   embedder building its own router.
+
+- **Go is at the release that fixes GO-2026-6859 and GO-2026-6809.** The
+  first, an HTTP/1 server crash on a race over `MaxBytesReader`'s headers, is
+  against `net/http` before go1.26.11; the second, which distrusts
+  compromised intermediate certificates, against `crypto/x509` before
+  go1.26.10. `make vuln` found both reachable from gobit's own calls. The root
+  module and the five separate ones take go1.26.11; no code changed.
 
 - **grpc is at the release that fixes GO-2026-6443.** The advisory, a server
   panic on a request without an authority or Host header, is against

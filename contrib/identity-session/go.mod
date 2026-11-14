@@ -6,7 +6,7 @@
 // library for that belongs in the graph of whoever asked for it.
 module github.com/bdrtr/gobit/contrib/identity-session
 
-go 1.26.9
+go 1.26.11
 
 require (
 	github.com/bdrtr/gobit v0.15.0

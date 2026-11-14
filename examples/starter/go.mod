@@ -7,7 +7,7 @@
 // by internal/arch rather than by the repository's own `go build ./...`.
 module example.com/gobit-starter
 
-go 1.26.9
+go 1.26.11
 
 require (
 	github.com/bdrtr/gobit v0.15.0
