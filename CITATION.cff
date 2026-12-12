@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "gobit: A modular headless commerce framework in Go"
+abstract: "A modular headless commerce framework in Go: isolated commerce modules, module links, a saga workflow engine and an event bus, built as a modular monolith."
+authors:
+  - given-names: "Bedir Tuğra"
+    family-names: "Karaabalı"
+    orcid: "https://orcid.org/0009-0006-0534-4904"
+repository-code: "https://github.com/bdrtr/gobit"
+license: [MIT, Apache-2.0]
+keywords: ["headless-commerce", "backend", "modular-monolith", "saga", "event-driven", "go"]
