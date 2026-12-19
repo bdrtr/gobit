@@ -9,6 +9,15 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-20
+
+A plugin spells the bus's topics and fields with `core/events`, a transfer
+moves stock between two locations in one write, and the writes that answered
+a parcel, an invoice, a shipping option or a replacement without its rows
+answer it as reading it does. Inventory migration 000010 runs as the
+installation starts. Go 1.26.12 is required. Take gobit and both `contrib/`
+modules at v0.17.0 together.
+
 ### Breaking changes
 
 - **Go 1.26.12 is required.** **For every module that requires gobit:** the

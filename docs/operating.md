@@ -292,7 +292,7 @@ make rename-module MODULE=github.com/user/repo
 
 ## Version
 
-Current version: **v0.16.0**. For the changes, see
+Current version: **v0.17.0**. For the changes, see
 [`CHANGELOG.md`](../CHANGELOG.md). Which roadmap phase covers what is in the
 README's phase-status table.
 
@@ -599,6 +599,14 @@ notification provider; without it a request is withdrawn and answered 503
   ([ADR 0462](adr/0462-the-admin-surface-counts-a-network-and-names-an-origin-a-browser-sends.md)),
   D313–D319.
 
+- **v0.17.0** — a plugin spells the bus's topics and fields with
+  `core/events`
+  ([ADR 0463](adr/0463-an-in-process-subscriber-spells-a-topic-as-gobit-publishes-it.md)),
+  a transfer moves stock between two locations in one write
+  ([ADR 0464](adr/0464-a-transfer-moves-both-sides-in-one-write.md)), and the
+  faults found by walking the documented first run to a shipped parcel and
+  by reading every write route against its read, D322–D327.
+
 **From v0.16.0 Go 1.26.11 is required**, and an `ADMIN_CORS_ALLOWED_ORIGINS`
 entry with its scheme's default port or a host outside ASCII stops the
 installation at startup (ADR 0462): write `https://panel.example.com`, not
@@ -612,6 +620,14 @@ first build did, so start the upgrade at a quiet hour. A shopper's transfer
 request on an order that has a customer, one written before the upgrade
 included, is now refused with 409 `order_not_transferable`; an operator moves
 such an order at `POST /admin/v1/orders/{id}/transfers` (ADR 0459).
+
+**From v0.17.0 Go 1.26.12 is required.** Inventory migration 000010 widens
+the reasons a stock movement may carry with `transfer` as the installation
+starts; rolling it back rewrites `transfer` movements as adjustments naming
+nothing (ADR 0464). Shipping, delivering and returning a parcel, moving an
+invoice's status, updating a shipping option and withdrawing a replacement
+now answer the record with the rows `GET` on it answers; a client that read
+`items`, `lines` or `rules` as empty from those answers reads them filled.
 
 Throughout `0.x`, **breaking changes may arrive in minor versions**: the API
 surface is not frozen yet. It freezes with `1.0.0`.
