@@ -9,6 +9,17 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- **Go 1.26.12 is required.** **For every module that requires gobit:** the
+  `go` line of gobit's `go.mod`, and of a project `gobit new` writes, is
+  `1.26.12` where v0.16.0 had `1.26.11`, because the standard library of
+  go1.26.11 carries five advisories against `net/http` and `mime/multipart`
+  (GO-2026-7037, GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052),
+  which `govulncheck` finds reachable from gobit's own calls. A build under
+  an older toolchain switches to go1.26.12 when `GOTOOLCHAIN` allows it and
+  fails when it is `local`.
+
 ### Added
 
 - **A plugin spells the bus's topics and fields with `core/events`**
@@ -32,6 +43,22 @@ design. It is fixed with `1.0.0`.
   transfer's `id`. A move written as two adjustments can be replaced by one
   call. Inventory migration 000010 widens the movement reasons; rolling it
   back rewrites `transfer` rows as adjustments naming nothing.
+
+### Fixed
+
+- **Go and three modules are at the releases that fix nine advisories
+  published after v0.16.0.** `make vuln` found seven reachable from gobit's
+  own calls. Five are against the standard library before go1.26.12: CPU
+  spent forwarding many trailers (GO-2026-7052) and in IDNA processing
+  (GO-2026-7051), both also against `golang.org/x/net` before v0.64.0, an
+  HTTPS proxy's HTTP/2 connection pooled under its target's authority
+  (GO-2026-7049), large `Content-Disposition` headers pinned in memory
+  (GO-2026-7039) and allocations in media type parsing (GO-2026-7037). Two
+  are against OpenTelemetry before v1.47.0: allocation in baggage parsing
+  (GO-2026-6975) and an attribute length limit that did not hold
+  (GO-2026-6974). chi takes v5.5.0 for GO-2026-6823 and GO-2026-6824, which
+  sit in its `middleware` package, one gobit does not import. The six
+  modules take the upgrades; no code changed.
 
 ## [0.16.0] — 2026-11-14
 

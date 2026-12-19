@@ -76,6 +76,7 @@ github.com/yusufpapurcu/wmi
 go.opentelemetry.io/auto/sdk
 go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp
 go.opentelemetry.io/otel/exporters/otlp/otlptrace
+go.opentelemetry.io/otel/log
 go.opentelemetry.io/proto/otlp
 go.uber.org/atomic
 go.yaml.in/yaml/v3
