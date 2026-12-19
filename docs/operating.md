@@ -292,7 +292,7 @@ make rename-module MODULE=github.com/user/repo
 
 ## Version
 
-Current version: **v0.17.0**. For the changes, see
+Current version: **v0.17.1**. For the changes, see
 [`CHANGELOG.md`](../CHANGELOG.md). Which roadmap phase covers what is in the
 README's phase-status table.
 
@@ -607,6 +607,9 @@ notification provider; without it a request is withdrawn and answered 503
   faults found by walking the documented first run to a shipped parcel and
   by reading every write route against its read, D322–D327.
 
+- **v0.17.1** — a browser can sign in to the panel and post its forms
+  ([ADR 0465](adr/0465-the-panel-sends-its-referrer-to-itself.md), D328).
+
 **From v0.16.0 Go 1.26.11 is required**, and an `ADMIN_CORS_ALLOWED_ORIGINS`
 entry with its scheme's default port or a host outside ASCII stops the
 installation at startup (ADR 0462): write `https://panel.example.com`, not
@@ -628,6 +631,13 @@ nothing (ADR 0464). Shipping, delivering and returning a parcel, moving an
 invoice's status, updating a shipping option and withdrawing a replacement
 now answer the record with the rows `GET` on it answers; a client that read
 `items`, `lines` or `rules` as empty from those answers reads them filled.
+
+**From v0.17.1 the panel answers a browser's forms.** Releases from v0.9.0
+served the panel with `Referrer-Policy: no-referrer`, under which a browser
+posts `Origin: null`, and refused the sign-in with "This request appears to
+come from another site". Nothing is to be done but upgrade; a reverse proxy
+that rewrites the panel's `Referrer-Policy` back to `no-referrer` brings the
+refusal back.
 
 Throughout `0.x`, **breaking changes may arrive in minor versions**: the API
 surface is not frozen yet. It freezes with `1.0.0`.

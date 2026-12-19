@@ -9,6 +9,12 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+## [0.17.1] — 2026-12-20
+
+One fix: a browser can sign in to the admin panel. Every release
+from v0.9.0 refused the panel's forms when a browser posted them. Nothing else changed;
+take gobit and both `contrib/` modules at v0.17.1 together.
+
 ### Fixed
 
 - **A browser can sign in to the panel and post its forms** (ADR 0465,
