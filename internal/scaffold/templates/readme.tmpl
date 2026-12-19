@@ -1,6 +1,6 @@
 # {{ .Binary }}
 
-A commerce server built on [gobit]({{ .GobitModule }}).
+A commerce server built on [gobit](https://{{ .GobitModule }}).
 
 ## Run it
 
@@ -8,6 +8,7 @@ A commerce server built on [gobit]({{ .GobitModule }}).
 go mod tidy                   # resolve the library's own dependencies, once
 docker compose up -d          # Postgres and Redis
 # fill in JWT_SECRET, ADMIN_BOOTSTRAP_EMAIL and ADMIN_BOOTSTRAP_PASSWORD in .env
+set -a; . ./.env; set +a      # gobit reads the environment; nothing reads .env for it
 go run .                      # the server starts when there are NO arguments
 ```
 

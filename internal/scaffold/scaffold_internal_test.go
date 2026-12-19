@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,6 +43,45 @@ func TestWriteProducesEveryListedFile(t *testing.T) {
 			"point at a path that exists on one machine")
 	assert.NotContains(t, string(gomod), "<no value>",
 		"a template field that lost its value must not reach a generated file")
+}
+
+// TestTheGeneratedComposePublishesOnLoopbackOnly holds every port the
+// generated docker-compose.yml publishes to the loopback address (D324).
+//
+// The file sets the development passwords, and a port published without an
+// address is published on every interface: the database of a laptop on a
+// shared network was the network's. The population is the file's own ports
+// entries, so a service added with a bare port fails here.
+func TestTheGeneratedComposePublishesOnLoopbackOnly(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shop")
+
+	require.NoError(t, Write(Input{
+		Dir: dir, Module: "example.com/shop",
+		GobitVersion: "v0.9.0", GoVersion: "1.26.6",
+	}))
+
+	compose, err := os.ReadFile(filepath.Join(dir, "docker-compose.yml"))
+	require.NoError(t, err)
+
+	var published []string
+	inPorts := false
+	for _, line := range strings.Split(string(compose), "\n") {
+		entry := strings.TrimSpace(line)
+		switch {
+		case entry == "ports:":
+			inPorts = true
+		case inPorts && strings.HasPrefix(entry, "- "):
+			published = append(published, strings.Trim(strings.TrimPrefix(entry, "- "), `"'`))
+		default:
+			inPorts = false
+		}
+	}
+
+	require.NotEmpty(t, published, "the generated compose file publishes no port; the census has gone blind")
+	for _, port := range published {
+		assert.Truef(t, strings.HasPrefix(port, "127.0.0.1:"),
+			"%q is published on every interface, with the development password", port)
+	}
 }
 
 // TestTheTemplatesCarryNoGoModFile is the trap that cannot be caught later.

@@ -3,7 +3,7 @@
 
 BIN_DIR     := $(CURDIR)/bin
 COMPOSE     := docker compose -f deploy/docker-compose.yml
-VERSION     ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+VERSION     ?= $(shell git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || echo dev)
 
 # Every lane runs the Go release go.mod names, which is the one CI installs
 # (D138). A newer local release builds the same code, but an allocation count
@@ -20,8 +20,15 @@ export GOTOOLCHAIN := go$(shell sed -n 's/^go //p' go.mod)
 # RELEASE is filled only when a tag sits ON the commit: `git describe
 # --exact-match` fails in every other case, so a build that is not tagged
 # cannot take itself for a release.
-BUILD_RELEASE    := $(shell git describe --tags --exact-match 2>/dev/null)
-BUILD_BASE_TAG   := $(shell git describe --tags --abbrev=0 2>/dev/null)
+#
+# Every describe here reads the root module's tags alone (`--match
+# 'v[0-9]*'`). The contrib modules are tagged on the release commit too
+# (ADR 0441), as contrib/<name>/vX.Y.Z, and an unfiltered describe picks one
+# of them: /health then reported contrib/identity-passkey/v0.16.0, and
+# `gobit new` from a tagged build wrote it into go.mod, which Go refuses
+# (D323).
+BUILD_RELEASE    := $(shell git describe --tags --match 'v[0-9]*' --exact-match 2>/dev/null)
+BUILD_BASE_TAG   := $(shell git describe --tags --match 'v[0-9]*' --abbrev=0 2>/dev/null)
 BUILD_COMMIT     := $(shell git rev-parse HEAD 2>/dev/null)
 BUILD_COMMIT_TS  := $(shell git log -1 --format=%ct 2>/dev/null)
 

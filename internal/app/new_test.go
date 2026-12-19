@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -175,4 +176,69 @@ func TestTheReplacePathIsMadeAbsolute(t *testing.T) {
 	assert.True(t, strings.Contains(line, "=> "+string(filepath.Separator)),
 		"the replace target must be ABSOLUTE; a relative one resolves against the "+
 			"generated project's own directory and points it at itself: %s", line)
+}
+
+// trailingComment is a shell comment after a command, with the space before it.
+var trailingComment = regexp.MustCompile(`\s+#.*$`)
+
+// shellCommands returns the commands among a block's lines: a comment line, an
+// empty one and the `cd` into the project are not steps the README repeats.
+func shellCommands(lines []string) []string {
+	var commands []string
+	for _, line := range lines {
+		line = strings.TrimSpace(trailingComment.ReplaceAllString(line, ""))
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, "cd ") {
+			continue
+		}
+		commands = append(commands, line)
+	}
+	return commands
+}
+
+// TestThePrintedStepsAreTheReadmesAndStartTheProject holds the two copies of
+// the steps that start a generated project to each other and to what starting
+// it takes (D325).
+//
+// The printed `next:` left out `go mod tidy`, so `go run .` stopped on a
+// missing go.sum entry, and both copies said to fill in .env and run, while
+// nothing reads .env: the bootstrap admin was never created and signing in
+// answered 401. Two copies drift, so they are compared; and both were wrong
+// together, so the order the start depends on is asserted as well.
+func TestThePrintedStepsAreTheReadmesAndStartTheProject(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "shop")
+	var out bytes.Buffer
+
+	require.NoError(t, runNew([]string{dir, "-" + flagReplace, "."}, &out, Options{}))
+
+	_, next, found := strings.Cut(out.String(), "\nnext:\n")
+	require.True(t, found, "the report carries no next: block:\n%s", out.String())
+	printed := shellCommands(strings.Split(next, "\n"))
+
+	readme, err := os.ReadFile(filepath.Join(dir, "README.md"))
+	require.NoError(t, err)
+	_, block, found := strings.Cut(string(readme), "## Run it\n\n```\n")
+	require.True(t, found, "the generated README has no Run it block")
+	block, _, found = strings.Cut(block, "```")
+	require.True(t, found, "the generated README's Run it block is not closed")
+	written := shellCommands(strings.Split(block, "\n"))
+
+	require.NotEmpty(t, printed)
+	assert.Equal(t, written, printed,
+		"the steps the command prints and the steps the README gives are two copies of "+
+			"one thing; a reader follows whichever they see first")
+
+	const run, tidy, env = "go run .", "go mod tidy", "set -a; . ./.env; set +a"
+	at := func(command string) int {
+		for i, step := range printed {
+			if step == command {
+				return i
+			}
+		}
+		return -1
+	}
+	require.NotEqual(t, -1, at(run), "the steps never start the server: %v", printed)
+	for _, before := range []string{tidy, env} {
+		require.NotEqualf(t, -1, at(before), "the steps leave out %q: %v", before, printed)
+		assert.Lessf(t, at(before), at(run), "%q has to come before %q: %v", before, run, printed)
+	}
 }

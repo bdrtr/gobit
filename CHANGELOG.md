@@ -46,6 +46,26 @@ design. It is fixed with `1.0.0`.
 
 ### Fixed
 
+- **Shipping, delivering and returning a parcel answer its items** (D322).
+  `POST /admin/v1/fulfillments/{id}/ship`, `/deliver` and `/returned`
+  answered the parcel with `items` empty, though it held them; they now
+  answer it as `GET /admin/v1/fulfillments/{id}` does. `docs/first-run.md`
+  goes on to open and ship the order's parcel.
+
+- **A build reports the release, not a contrib module's tag** (D323).
+  `make run` and `make build` read every tag, and at a release commit took
+  `contrib/identity-passkey/vX.Y.Z` for the version, which `/health`
+  reported and a tagged build's `gobit new` wrote into a go.mod Go refuses.
+  They read only `vX.Y.Z`. A release installed with `go install` was not
+  affected.
+
+- **A project `gobit new` writes starts as its steps say** (D324, D325).
+  The printed steps run `go mod tidy`, and both they and the generated
+  README load `.env` into the environment before `go run .`, since nothing
+  reads `.env`; without it the bootstrap admin was never created. The
+  generated `docker-compose.yml` publishes Postgres and Redis on
+  `127.0.0.1` only.
+
 - **Go and three modules are at the releases that fix nine advisories
   published after v0.16.0.** `make vuln` found seven reachable from gobit's
   own calls. Five are against the standard library before go1.26.12: CPU

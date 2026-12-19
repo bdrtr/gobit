@@ -584,7 +584,8 @@ func (s *Service) MarkShipped(
 	if err != nil {
 		return models.Fulfillment{}, err
 	}
-	return out, nil
+	// The answer is the parcel as reading it is, with its items (D322).
+	return s.withItems(ctx, out)
 }
 
 // recordLateShipment absorbs a collection report that arrived AFTER the
@@ -738,7 +739,8 @@ func (s *Service) MarkDelivered(ctx context.Context, id string) (models.Fulfillm
 		s.publishFulfillmentDelivered(ctx, out.ID, out.Reference, out.ReturnID, delivered)
 	}
 
-	return out, nil
+	// The answer is the parcel as reading it is, with its items (D322).
+	return s.withItems(ctx, out)
 }
 
 // MarkReturned records that the parcel CAME BACK to the sender undelivered —
@@ -826,7 +828,8 @@ func (s *Service) MarkReturned(ctx context.Context, id string) (models.Fulfillme
 		s.publishFulfillmentReturned(ctx, out.ID, out.Reference, out.ReturnID, cameBack)
 	}
 
-	return out, nil
+	// The answer is the parcel as reading it is, with its items (D322).
+	return s.withItems(ctx, out)
 }
 
 // storedMoment is the moment a move's UPDATE returned, which is the one its

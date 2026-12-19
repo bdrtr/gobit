@@ -99,12 +99,13 @@ func TestTheDocumentedFirstRunReachesAnOrder(t *testing.T) {
 	out := runDocumentedScript(t, script)
 	printed := nonEmptyLines(out)
 
-	// Eleven lines: eight statuses, the cart's total, the order and its status
-	// read with its token. A different count means the block changed shape and
+	// Twelve lines: eight statuses, the cart's total, the order and its status
+	// read with its token, and the shipped parcel with its units. A different
+	// count means the block changed shape and
 	// the positions below are reading the wrong lines — which would make every
 	// assertion meaningless while looking fine.
-	require.Lenf(t, printed, 11,
-		"the block printed %d lines and eleven were expected.\n--- output ---\n%s",
+	require.Lenf(t, printed, 12,
+		"the block printed %d lines and twelve were expected.\n--- output ---\n%s",
 		len(printed), out)
 
 	for name, step := range map[string]struct {
@@ -177,5 +178,12 @@ func TestTheDocumentedFirstRunReachesAnOrder(t *testing.T) {
 				"envelope: the completion answered no order_token, or the order's storefront "+
 				"route did not take it from X-Order-Token (ADR 0439).\n--- output ---\n%s",
 			strings.TrimSpace(printed[10]), out)
+	})
+
+	t.Run("the operator ships the parcel and is answered its units", func(t *testing.T) {
+		assert.Equalf(t, "shipped "+strconv.FormatInt(firstRunQuantity, 10), strings.TrimSpace(printed[11]),
+			"the ship answer printed %q. \"shipped null\" is the parcel answered without its "+
+				"items, which GET showed holding them (D322).\n--- output ---\n%s",
+			strings.TrimSpace(printed[11]), out)
 	})
 }

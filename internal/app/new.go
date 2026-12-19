@@ -248,8 +248,9 @@ func newReport(parsed newFlags, version string) string {
 		fmt.Fprintf(&b, "\nreplaces %s with %s — this project is NOT portable\n",
 			scaffold.GobitModule, parsed.replace)
 	}
-	fmt.Fprintf(&b, "\nnext:\n  cd %s\n  docker compose up -d\n"+
-		"  # fill in JWT_SECRET and ADMIN_BOOTSTRAP_* in .env\n  go run .\n", parsed.dir)
+	fmt.Fprintf(&b, "\nnext:\n  cd %s\n  go mod tidy\n  docker compose up -d\n"+
+		"  # fill in JWT_SECRET and ADMIN_BOOTSTRAP_* in .env\n"+
+		"  set -a; . ./.env; set +a\n  go run .\n", parsed.dir)
 
 	return b.String()
 }

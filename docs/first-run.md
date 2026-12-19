@@ -218,6 +218,18 @@ echo "order $ORDER"
 #     alone opens nothing: gobit sends it to webhook receivers.
 curl -s localhost:9000/store/v1/orders/$ORDER \
   -H "x-publishable-api-key: $PK" -H "X-Order-Token: $ORDER_TOKEN" | jq -r .data.status
+
+# 14) The operator opens the order's parcel. The key makes a retry the same
+#     parcel rather than a second one; without items it holds every unit owed.
+FUL=$(curl -s localhost:9000/admin/v1/orders/$ORDER/fulfillments \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"idempotency_key":"first-run-parcel"}' | jq -r .data.fulfillment_id)
+
+# 15) And ships it. The answer is the parcel with the units it holds; delivering
+#     it is POST /admin/v1/fulfillments/{id}/deliver.
+curl -s localhost:9000/admin/v1/fulfillments/$FUL/ship \
+  -H "Authorization: Bearer $TOKEN" -H 'content-type: application/json' \
+  -d '{"tracking_number":"TRK-1"}' | jq -r '"\(.data.status) \(.data.items | map(.quantity) | add)"'
 ```
 
 ## What this does NOT set up
