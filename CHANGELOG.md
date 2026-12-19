@@ -9,6 +9,16 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A browser can sign in to the panel and post its forms** (ADR 0465,
+  D328). The panel served its pages with `Referrer-Policy: no-referrer`,
+  under which a browser posts a form with `Origin: null`, and the panel's
+  origin check refused it: signing in answered "This request appears to come
+  from another site", and so did every other form. The policy is
+  `same-origin`: the panel's own posts carry their origin, and a panel
+  address still reaches no other site.
+
 ## [0.17.0] — 2026-12-20
 
 A plugin spells the bus's topics and fields with `core/events`, a transfer

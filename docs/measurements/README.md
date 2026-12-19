@@ -222,3 +222,4 @@ truth: a report says what was true on the day it was taken.
 | [What a sign-in undid — measured 2026-10-15](0443-what-a-sign-in-undid.md) | 44 |
 | [What a search read — measured 2026-10-18](0456-what-a-search-read.md) | 140 |
 | [What a Turkish cluster folds — measured 2026-10-20](0460-what-a-turkish-cluster-folds.md) | 45 |
+| [What a browser posts under no-referrer — measured 2026-12-20](0465-a-browser-posts-origin-null-under-no-referrer.md) | 34 |

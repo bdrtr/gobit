@@ -1723,7 +1723,7 @@ func TestEverythingUnderThePanelsPrefixCarriesThePolicy(t *testing.T) {
 					"(status %d).\nThe panel renders HTML inside an administrator's session "+
 					"and serves scripts that carry it, so a page with no policy is a page "+
 					"where any injected script acts as the administrator.", rec.Code)
-			assert.Equal(t, "no-referrer", rec.Header().Get("Referrer-Policy"),
+			assert.Equal(t, "same-origin", rec.Header().Get("Referrer-Policy"),
 				"a panel path carries identifiers, and a Referer sent to another site "+
 					"hands them over")
 			assert.Equal(t, "DENY", rec.Header().Get("X-Frame-Options"))

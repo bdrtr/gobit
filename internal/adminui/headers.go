@@ -52,8 +52,14 @@ const (
 	// headerReferrerPolicy stops the panel's own URLs from leaving with a
 	// click. A panel path carries identifiers — which order, which customer —
 	// and a Referer sent to another site is that identifier handed over.
+	//
+	// It is same-origin and not no-referrer (ADR 0465). The policy also
+	// decides the Origin header of a form post: under no-referrer a browser
+	// sends "Origin: null" from the panel to the panel, and [UI.CheckOrigin]
+	// refused every form, the sign-in first. Under same-origin the panel's own
+	// posts carry their origin and nothing is sent to another site.
 	headerReferrerPolicy = "Referrer-Policy"
-	referrerPolicy       = "no-referrer"
+	referrerPolicy       = "same-origin"
 	// headerFrameOptions is sent BESIDE frame-ancestors rather than instead of
 	// it: the directive is the standard and the header is what a browser too old
 	// to read it obeys. They say the same thing, so they cannot disagree.
