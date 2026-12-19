@@ -482,6 +482,14 @@ var diacriticDataExemptions = map[string][]string{
 	"internal/modules/region/migrations/000002_region_seed.up.sql": {
 		"('CW', 'Curaçao'),", "('TR', 'Türkiye'),",
 	},
+	// The two license notices and the citation file name the copyright holder
+	// and author as the name is written, and it carries two letters this lane
+	// reads. A person's name is data, not prose: folded to ASCII it is no
+	// longer the name the copyright line asserts or the ORCID record carries.
+	// Everything else in the three files is English.
+	"LICENSE-MIT":    {"Bedir Tuğra Karaabalı"},
+	"LICENSE-APACHE": {"Bedir Tuğra Karaabalı"},
+	"CITATION.cff":   {`"Bedir Tuğra"`, `"Karaabalı"`},
 	// ADR 0012, ADR 0047 and two measurements quote names of tests and of an
 	// operation that have since been renamed, as they were written (D279).
 	"docs/adr/0012-repository-language-and-solid.md": {"`çğıöşüÇĞİÖŞÜ`", "`TestKayitBayatlamiyor`"},
