@@ -92,8 +92,8 @@ func describeOptionRecords(d *openapi.Doc) {
 		Summary: "Reads one shipping option.",
 		Description: "The option as the catalog holds it." + minorUnitNote +
 			"\n\n" +
-			"Its RULES are a separate listing under this path, because a rule is a child " +
-			"record with its own endpoints rather than a field of the option.",
+			"Its RULES come with it as `rules`, left out when it has none; each is also a " +
+			"child record with its own endpoints under this path.",
 		Responses: map[string]any{
 			"200": openapi.Response("The shipping option", d.Item(optionDTO{})),
 		},

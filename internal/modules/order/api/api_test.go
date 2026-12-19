@@ -1840,6 +1840,9 @@ func TestAdminReplacementRoutesReadTheReplacementIdentifier(t *testing.T) {
 			data, ok := decodeResponse(t, rec)["data"].(map[string]any)
 			require.True(t, ok)
 			assert.Equal(t, "orepl_1", data["id"])
+			// Both answer the record with its lines; the withdrawal answered it
+			// without them (D327).
+			assert.Len(t, data["items"], 1, "%s answers the record's lines", name)
 		})
 	}
 }

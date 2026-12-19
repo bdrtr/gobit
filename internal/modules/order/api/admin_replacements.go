@@ -255,8 +255,8 @@ func (h *Handler) adminCancelReplacement(w http.ResponseWriter, r *http.Request)
 
 		return
 	}
-	corehttp.WriteJSON(ctx, w, http.StatusOK,
-		singleEnvelope{Data: toReplacementSummaryDTO(record.Replacement)})
+	// The answer is the record as reading it is, with its lines (D327).
+	corehttp.WriteJSON(ctx, w, http.StatusOK, singleEnvelope{Data: toReplacementDTO(record)})
 }
 
 // toReplacementSummaryDTO converts a replacement without its lines.

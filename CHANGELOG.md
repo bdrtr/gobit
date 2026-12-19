@@ -52,6 +52,12 @@ design. It is fixed with `1.0.0`.
   answer it as `GET /admin/v1/fulfillments/{id}` does. `docs/first-run.md`
   goes on to open and ship the order's parcel.
 
+- **Three more writes answer the record as reading it does** (D327).
+  `POST /admin/v1/invoices/{id}/status` answered a document with `lines`
+  empty, `PATCH /admin/v1/shipping-options/{id}` left out the option's
+  `rules`, and withdrawing a replacement, under a claim or an exchange,
+  left out its `items`. Each now answers what `GET` on the record answers.
+
 - **A build reports the release, not a contrib module's tag** (D323).
   `make run` and `make build` read every tag, and at a release commit took
   `contrib/identity-passkey/vX.Y.Z` for the version, which `/health`

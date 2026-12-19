@@ -215,7 +215,12 @@ func (f *fakeRepo) SetStatus(
 	}
 	f.invoices[id] = in
 
-	return in, nil
+	// The real statement returns the head alone: the rows are another table's
+	// and only GetInvoice reads them (D327).
+	head := in
+	head.Lines = nil
+
+	return head, nil
 }
 
 // seed writes a document straight into the fake.

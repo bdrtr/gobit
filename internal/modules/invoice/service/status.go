@@ -54,11 +54,17 @@ func (s *Service) MoveStatus(
 			"moving a document to %q requires a reason", in.To)
 	}
 
+	move := s.move
 	if in.To == models.StatusCanceled {
-		return s.cancel(ctx, id, in)
+		move = s.cancel
+	}
+	if _, err := move(ctx, id, in); err != nil {
+		return models.Invoice{}, err
 	}
 
-	return s.move(ctx, id, in)
+	// The answer is the document as reading it is, with its rows: the write
+	// returns the head alone (D327).
+	return s.repo.GetInvoice(ctx, id)
 }
 
 // cancel withdraws the document, and refuses to withdraw a sale while a

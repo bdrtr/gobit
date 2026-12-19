@@ -530,7 +530,18 @@ func (s *Service) UpdateShippingOption(
 		next.Metadata = in.Metadata
 	}
 
-	return s.store.UpdateShippingOption(ctx, next)
+	updated, err := s.store.UpdateShippingOption(ctx, next)
+	if err != nil {
+		return models.ShippingOption{}, err
+	}
+	// The answer is the option as reading it is, with its rules (D327).
+	rules, err := s.store.ListShippingOptionRules(ctx, id)
+	if err != nil {
+		return models.ShippingOption{}, err
+	}
+	updated.Rules = rules
+
+	return updated, nil
 }
 
 // DeleteShippingOption soft-deletes the option.

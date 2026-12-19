@@ -121,3 +121,31 @@ func TestSendingRecordsTheProviderAndItsIdentifier(t *testing.T) {
 	assert.Equal(t, "manual", sent.ProviderID)
 	assert.Equal(t, "ETTN-1234", sent.ExternalID)
 }
+
+// TestAMovedDocumentIsAnsweredWithItsRows proves that a status move answers
+// the document as reading it does (D327). The write returns the head alone,
+// and POST /admin/v1/invoices/{id}/status answered an issued document as one
+// with no rows.
+func TestAMovedDocumentIsAnsweredWithItsRows(t *testing.T) {
+	t.Parallel()
+
+	for name, in := range map[string]service.MoveInput{
+		"sent":     {To: models.StatusSent},
+		"canceled": {To: models.StatusCanceled, Reason: "issued twice"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			repo := newFakeRepo()
+			document := issuedInvoice("inv_1", models.StatusIssued)
+			document.Lines = []models.Line{{ID: "invl_1"}, {ID: "invl_2"}}
+			repo.seed(document)
+
+			moved, err := newService(repo).MoveStatus(context.Background(), "inv_1", in)
+			require.NoError(t, err)
+
+			assert.Equal(t, in.To, moved.Status)
+			assert.Len(t, moved.Lines, 2, "the answer holds the rows reading the document holds")
+		})
+	}
+}

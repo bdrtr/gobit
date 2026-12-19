@@ -253,6 +253,36 @@ func TestOptionUpdateDoesNotChangeTheProvider(t *testing.T) {
 	assert.Equal(t, profileID, updated.ShippingProfileID)
 }
 
+// TestAnUpdatedOptionIsAnsweredWithItsRules proves that updating an option
+// answers it as reading it does (D327). The update returned the stored row,
+// which holds no rules, so PATCH /admin/v1/shipping-options/{id} answered an
+// option with rules as one without.
+func TestAnUpdatedOptionIsAnsweredWithItsRules(t *testing.T) {
+	t.Parallel()
+
+	setup := newSetup(t)
+	profileID := setup.createProfile(t, "default")
+	optionID := setup.createOption(t, service.CreateOptionInput{
+		Name:              "Standard shipping",
+		ShippingProfileID: profileID,
+		Amount:            2_000,
+	})
+	rule, err := setup.svc.CreateShippingOptionRule(context.Background(), optionID,
+		service.CreateRuleInput{Attribute: "subtotal", Operator: "gte", Values: []string{"50000"}})
+	require.NoError(t, err)
+
+	newName := "Economy shipping"
+	updated, err := setup.svc.UpdateShippingOption(context.Background(), optionID,
+		service.UpdateOptionInput{Name: &newName})
+	require.NoError(t, err)
+	read, err := setup.svc.GetShippingOption(context.Background(), optionID)
+	require.NoError(t, err)
+
+	require.Len(t, updated.Rules, 1, "the answer holds the rules reading the option holds")
+	assert.Equal(t, rule.ID, updated.Rules[0].ID)
+	assert.Equal(t, read, updated)
+}
+
 // TestAmountIsZeroedWhenSwitchedToCalculated proves that the old fixed amount
 // does not survive the type change.
 //
