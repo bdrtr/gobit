@@ -664,6 +664,10 @@ func TestTheOrderPageShowsItsPaymentAndParcels(t *testing.T) {
 			if expansion.Link == linkOrderFulfillment {
 				assert.Contains(t, expansion.Fields, fieldItems, "the parcels are read with what they hold")
 			}
+			if expansion.Link == linkOrderPayment {
+				assert.Contains(t, expansion.Fields, fieldMovements,
+					"the payment is read with its movements, which say what each return's refunds gave back (D330)")
+			}
 		}
 	}
 	assert.ElementsMatch(t, []string{linkOrderPayment, linkOrderFulfillment}, links)

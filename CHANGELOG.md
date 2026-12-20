@@ -11,6 +11,11 @@ design. It is fixed with `1.0.0`.
 
 ### Fixed
 
+- **A return's row says what its refunds gave back** (D330). The order
+  page's after-sales table printed only the refund a return or a claim
+  plans, so a return refunded with no plan went on reading "none". It prints
+  what the refunds naming the record gave back, beside the plan.
+
 - **The panel says when a telephone order cannot be placed** (D329). On an
   installation that names no offline payment method, the cart page offered
   a free box for the method that no value could fill. It now says a

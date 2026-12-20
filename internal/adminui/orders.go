@@ -254,6 +254,9 @@ type orderPayment struct {
 	// Awaiting are the sessions whose money the shop records when it arrives
 	// (ADR 0287).
 	Awaiting []orderAwaiting
+	// refundedFor is what the collection's refunds gave back, by the return
+	// or claim each names; empty when none names one.
+	refundedFor map[string]int64
 }
 
 // orderParcel is one parcel of the order.
@@ -542,6 +545,7 @@ func (u *UI) renderOrder(
 	}
 	detail.AfterSales, detail.AfterSalesMore, detail.AfterSalesUnread = u.afterSalesOf(
 		r, detail.ID, detail.Currency, scales, detail.Lines)
+	withRefundsGiven(detail.AfterSales, detail.Payment, scales)
 	u.withClaimEvidence(r, detail.AfterSales)
 	u.withReturnParcels(r, &detail)
 	detail.NotificationsHidden = !principal.HasScope(scopeNotificationRead)
@@ -799,7 +803,7 @@ func (u *UI) paymentOf(r *http.Request, orderID string, scales map[string]int) (
 		Fields: []string{
 			fieldStatus, fieldAmount, fieldCurrencyCod, fieldAuthorizedAmount,
 			fieldCapturedAmount, fieldRefundedAmount, fieldFirstCapturedAt, fieldLastRefundedAt,
-			fieldAwaiting,
+			fieldAwaiting, fieldMovements,
 		},
 	})
 	if err != nil {
@@ -822,8 +826,54 @@ func (u *UI) paymentOf(r *http.Request, orderID string, scales map[string]int) (
 	payment.Captured, _ = amountField(record, fieldCapturedAmount, payment.Currency, scales)
 	payment.Refunded, _ = amountField(record, fieldRefundedAmount, payment.Currency, scales)
 	payment.Awaiting = awaitingOf(record, payment.Currency, scales)
+	payment.refundedFor = refundsByCause(record)
 
 	return &payment, false
+}
+
+// The payment collection's movements and the keys of one, as the payment
+// module's read layer spells them.
+const (
+	fieldMovements    = "movements"
+	movementKind      = "kind"
+	movementAmount    = "amount"
+	movementReference = "reference"
+	movementRefund    = "refund"
+)
+
+// refundsByCause sums the collection's refunds by the record each names as
+// its cause: a return's or a claim's id (ADR 0187). A refund naming none
+// sums under the empty id, which no record has.
+func refundsByCause(record query.Record) map[string]int64 {
+	given := map[string]int64{}
+	for _, movement := range recordList(record[fieldMovements]) {
+		if recordString(movement, movementKind) != movementRefund {
+			continue
+		}
+		given[recordString(movement, movementReference)] += recordInt(movement, movementAmount)
+	}
+
+	return given
+}
+
+// withRefundsGiven says on a return's or a claim's row what its refunds gave
+// back (D330). The row printed only the refund the record plans, so a return
+// refunded in full with no plan read "none" beside a payment that had moved.
+func withRefundsGiven(records []orderAfterSale, payment *orderPayment, scales map[string]int) {
+	if payment == nil {
+		return
+	}
+	for i := range records {
+		given := payment.refundedFor[records[i].ID]
+		if given == 0 || (records[i].Kind != kindReturn && records[i].Kind != kindClaim) {
+			continue
+		}
+		text := "refunded " + minorText(given, payment.Currency, scales)
+		if records[i].Money != "" {
+			text = records[i].Money + "; " + text
+		}
+		records[i].Money = text
+	}
 }
 
 // parcelsOf reads the order's parcels through the order_fulfillment link,
