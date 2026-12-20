@@ -246,6 +246,8 @@ var (
 	_ adminui.ProductWriter = (*productsvc.AdminSurface)(nil)
 	_ adminui.PriceWriter   = (*pricingsvc.AdminSurface)(nil)
 	_ adminui.StockAdmin    = (*inventorysvc.AdminSurface)(nil)
+	// The order page's forms offer the open stock locations by name (D332).
+	_ adminui.StockLocationLister = (*inventorysvc.AdminSurface)(nil)
 	// The person's own second factor (ADR 0266), optional at resolution too.
 	_ adminui.SecondFactorAdmin = (*authsvc.AccountSurface)(nil)
 	// And their own sessions (ADR 0268), from the same surface.

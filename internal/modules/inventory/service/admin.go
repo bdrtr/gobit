@@ -146,3 +146,40 @@ func (a *AdminSurface) SetStockLevel(
 
 	return level.StockedQuantity, nil
 }
+
+// adminStockLocation is one open stock location as a form offers it; the
+// json tags are the contract with the panel, which cannot import this package.
+type adminStockLocation struct {
+	LocationID   string `json:"location_id"`
+	LocationName string `json:"location_name"`
+}
+
+// StockLocationsJSON returns the OPEN stock locations, each its id and name,
+// in the order [Service.ListStockLocations] gives them.
+//
+// A form that takes a stock location, the receipt of a return among them,
+// asked the operator to type an id no screen shows (D332). The closed ones
+// are left out for [AdminSurface.StockLevelsJSON]'s reason: a closed location
+// takes no stock, so offering it is offering a refusal.
+func (a *AdminSurface) StockLocationsJSON(ctx context.Context) (json.RawMessage, error) {
+	if a == nil || a.svc == nil {
+		return nil, errors.Unavailable(CodeInvalidInput, "the inventory service is not set up")
+	}
+
+	locations, _, err := a.svc.ListStockLocations(ctx, ListStockLocationsInput{Page: Page{Limit: MaxLimit}})
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]adminStockLocation, 0, len(locations))
+	for i := range locations {
+		out = append(out, adminStockLocation{LocationID: locations[i].ID, LocationName: locations[i].Name})
+	}
+
+	body, err := json.Marshal(out)
+	if err != nil {
+		return nil, errors.Wrap(err, errors.KindInternal, CodeAdminReadFailed, "the stock locations could not be listed")
+	}
+
+	return body, nil
+}

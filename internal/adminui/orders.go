@@ -560,6 +560,7 @@ func (u *UI) renderOrder(
 		titleKey:                "Order " + detail.DisplayID,
 		"Outcome":               outcome,
 		"CanAct":                u.afterSales != nil && principal.HasScope(scopeOrderWrite),
+		locationsKey:            u.stockLocationsOf(r),
 		"CanRecordPayment":      u.payments != nil && principal.HasScope(scopePaymentWrite),
 		"Order":                 detail,
 		"Costs":                 u.costsOf(r, &detail, scales),

@@ -9,6 +9,19 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A return is received at a stock location chosen by its name** (D332).
+  The order page's forms that take a stock location, receiving a return and
+  opening a replacement, asked for the location's id, which no panel screen
+  shows. They offer the open locations by name to an operator holding
+  `inventory:read`; without it the id box stays.
+
+- **A key's channels are read from the route that answers them** (D331).
+  `docs/extending.md`'s search example named `GET /admin/v1/api-keys` for a
+  publishable key's channels; they come back from
+  `GET /admin/v1/api-keys/{id}/sales-channels`.
+
 ## [0.17.2] — 2026-12-20
 
 Two fixes to the admin panel, found by operating it in a browser: the

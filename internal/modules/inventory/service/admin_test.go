@@ -284,3 +284,39 @@ func TestAnUnwiredAdminSurfaceSaysSoRatherThanPanicking(t *testing.T) {
 	assert.Equal(t, errors.KindUnavailable, errors.KindOf(readErr))
 	assert.Equal(t, errors.KindUnavailable, errors.KindOf(writeErr))
 }
+
+// TestTheStockLocationsAFormOffersAreTheOpenOnesByName pins the listing a
+// form chooses a stock location from (D332): the open locations, each its id
+// and its name and nothing else, in the service's own order. A closed one
+// takes no stock, so it is not offered.
+func TestTheStockLocationsAFormOffersAreTheOpenOnesByName(t *testing.T) {
+	admin, svc, _ := newAdmin(t)
+	main := addLocation(t, svc, "Main warehouse")
+	closed := addLocation(t, svc, "Old depot")
+	returns := addLocation(t, svc, "Returns desk")
+	_, err := svc.CloseStockLocation(context.Background(), closed)
+	require.NoError(t, err)
+
+	open, _, err := svc.ListStockLocations(context.Background(), service.ListStockLocationsInput{Page: service.Page{Limit: 50}})
+	require.NoError(t, err)
+	want := make([]string, 0, len(open))
+	for i := range open {
+		want = append(want, open[i].ID)
+	}
+	require.ElementsMatch(t, []string{main, returns}, want)
+
+	body, err := admin.StockLocationsJSON(context.Background())
+	require.NoError(t, err)
+	var raw []map[string]string
+	require.NoError(t, json.Unmarshal(body, &raw))
+
+	got := make([]string, 0, len(raw))
+	names := map[string]string{}
+	for _, row := range raw {
+		assert.Len(t, row, 2, "an unannounced extra field means the schema drifted")
+		got = append(got, row["location_id"])
+		names[row["location_id"]] = row["location_name"]
+	}
+	assert.Equal(t, want, got, "the open locations, in the module's own order")
+	assert.Equal(t, map[string]string{main: "Main warehouse", returns: "Returns desk"}, names)
+}

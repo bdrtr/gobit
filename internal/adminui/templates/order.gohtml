@@ -546,7 +546,7 @@ the link opens on this order.
       <td>
         {{ range .Forms }}
         <form method="post" action="{{ $.OrdersPath }}/{{ $.Order.ID }}/after-sales/{{ $sale.Kind }}/{{ $sale.ID }}/{{ .Act }}">
-          {{ if .Location }}<input name="location_id" placeholder="stock location" aria-label="stock location" required>{{ end }}
+          {{ if .Location }}{{ template "stock-location" $ }}{{ end }}
           {{ if .Collection }}<input name="collection_id" placeholder="payment collection" aria-label="payment collection" required>{{ end }}
           {{ if .Amount }}<input name="amount" inputmode="decimal" placeholder="{{ .AmountHint }}" aria-label="amount{{ if $.Order.Minor }} in minor units{{ end }}">
           <input type="hidden" name="currency" value="{{ $.Order.Currency }}">{{ if $.Order.Minor }}<input type="hidden" name="minor" value="1">{{ end }}{{ end }}
@@ -686,7 +686,7 @@ the link opens on this order.
     <input name="variant_quantity" inputmode="numeric" placeholder="0" aria-label="units of that variant">
   </label>
   <input name="shipping_option_id" placeholder="shipping option" aria-label="shipping option" required>
-  <input name="location_id" placeholder="stock location" aria-label="stock location" required>
+  {{ template "stock-location" $ }}
   <button type="submit">Open a replacement</button>
 </form>
 {{ end }}
@@ -739,3 +739,16 @@ replacement to name which of them it sends more of (ADR 0272). */}}
 </label>
 {{ end }}
 {{ end }}
+
+{{/* A stock location is chosen by its name where the operator may read them, and typed as its id otherwise (D332). */}}
+{{ define "stock-location" }}
+{{- if .Locations -}}
+<select name="location_id" aria-label="stock location" required>
+  {{ range .Locations }}<option value="{{ .ID }}">{{ .Name }}</option>
+  {{ end }}
+</select>
+{{- else -}}
+<input name="location_id" placeholder="stock location" aria-label="stock location" required>
+{{- end -}}
+{{ end }}
+
