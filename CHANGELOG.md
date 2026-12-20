@@ -9,6 +9,13 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+## [0.17.3] — 2026-12-21
+
+One panel fix and one corrected sentence: a return is received at a stock
+location chosen by its name, and `docs/extending.md` names the route that
+answers a key's channels. Nothing else changed; take gobit and both
+`contrib/` modules at v0.17.3 together.
+
 ### Fixed
 
 - **A return is received at a stock location chosen by its name** (D332).

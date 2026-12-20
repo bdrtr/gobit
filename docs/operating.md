@@ -292,7 +292,7 @@ make rename-module MODULE=github.com/user/repo
 
 ## Version
 
-Current version: **v0.17.2**. For the changes, see
+Current version: **v0.17.3**. For the changes, see
 [`CHANGELOG.md`](../CHANGELOG.md). Which roadmap phase covers what is in the
 README's phase-status table.
 
@@ -613,6 +613,10 @@ notification provider; without it a request is withdrawn and answered 503
 - **v0.17.2** — the panel's telephone order says when the installation
   names no offline payment method, and a return's row says what its refunds
   gave back (D329, D330).
+
+- **v0.17.3** — the panel's forms that take a stock location offer the open
+  ones by name (D332), and `docs/extending.md` names the route that answers
+  a key's channels (D331).
 
 **From v0.16.0 Go 1.26.11 is required**, and an `ADMIN_CORS_ALLOWED_ORIGINS`
 entry with its scheme's default port or a host outside ASCII stops the
