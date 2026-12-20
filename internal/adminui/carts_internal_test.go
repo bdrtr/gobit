@@ -1027,6 +1027,27 @@ func TestTheCompletionOffersTheOfflineMethods(t *testing.T) {
 	assert.Zero(t, blind.asked, "the payment module is asked under payment:read alone")
 }
 
+// TestAnInstallationWithNoOfflineMethodSaysSoOnTheCart is D329: where the
+// operator may read the payment module's methods and it names none, the page
+// says a telephone order cannot be placed, and offers no completion form. It
+// offered a free box, and no value typed there could place the order.
+func TestAnInstallationWithNoOfflineMethodSaysSoOnTheCart(t *testing.T) {
+	t.Parallel()
+
+	panel := newCatalogPanel(t, phoneCatalog(false))
+	panel.carts = &fakeCarts{}
+	panel.payments = &fakeReceiver{}
+	page := phoneRequest(panel, http.MethodGet, CartsPath+"/cart_phone", nil, scopeCartRead, scopeCartWrite, scopePaymentRead)
+	require.Equal(t, http.StatusOK, page.Code, page.Body.String())
+
+	assert.Contains(t, page.Body.String(), "PAYMENT_OFFLINE_METHODS",
+		"the page names the setting an installation with no offline method lacks")
+	assert.NotContains(t, page.Body.String(), `name="payment_provider_id"`,
+		"no method field is offered where none can be chosen")
+	assert.NotContains(t, page.Body.String(), "/cart_phone/complete",
+		"no completion form is offered where it cannot succeed")
+}
+
 // countingReceiver counts the offline method listings it was asked for.
 type countingReceiver struct {
 	fakeReceiver

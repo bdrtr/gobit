@@ -9,6 +9,14 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The panel says when a telephone order cannot be placed** (D329). On an
+  installation that names no offline payment method, the cart page offered
+  a free box for the method that no value could fill. It now says a
+  telephone order is placed only with an offline method and names
+  `PAYMENT_OFFLINE_METHODS`.
+
 ## [0.17.1] — 2026-12-20
 
 One fix: a browser can sign in to the admin panel. Every release

@@ -641,9 +641,15 @@ func (u *UI) renderCart(
 	}
 	// The offline methods the completion takes are the payment module's,
 	// offered under its privilege (ADR 0306).
+	//
+	// methodsKnown tells an installation that names no offline method from an
+	// operator who may not read them: the first can place no telephone order,
+	// and the page says so where it offered a box no value could fill (D329).
 	var methods []string
+	methodsKnown := false
 	if canWrite && !page.Completed && u.payments != nil && principal.HasScope(scopePaymentRead) {
 		methods = u.payments.OfflineMethods(r.Context())
+		methodsKnown = true
 	}
 	// The search reads the product module's catalog, so it is offered only to
 	// an operator who may read it (ADR 0260, ADR 0293).
@@ -674,6 +680,7 @@ func (u *UI) renderCart(
 		"Prefilled":   prefilled,
 		channelsKey:   channels,
 		"Methods":     methods,
+		"NoMethod":    methodsKnown && len(methods) == 0,
 		// AddressFields orders the address forms (ADR 0291, ADR 0303).
 		"AddressFields": addressFields,
 		"BillingPrefix": billingPrefix,

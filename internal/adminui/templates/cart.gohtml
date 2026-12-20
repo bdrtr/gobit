@@ -170,7 +170,11 @@ cart's own channel is chosen until another is typed (ADR 0397).
 </form>
 {{ end }}
 
-{{ if .Cart.Lines }}
+{{ if and .Cart.Lines .NoMethod }}
+<h3>Complete</h3>
+{{- /* An installation that names no offline method places no telephone order (ADR 0286, D329). */ -}}
+<p class="muted">This installation names no offline payment method, and a telephone order is placed only with one. Name one in <code>PAYMENT_OFFLINE_METHODS</code> and restart to place this order.</p>
+{{ else if .Cart.Lines }}
 <h3>Complete</h3>
 <form method="post" action="{{ .CartsPath }}/{{ .Cart.ID }}/complete">
   <p>Read the total to the caller first: the order is placed for {{ .Cart.Total }} {{ .Cart.Currency }} and owes it until the money arrives.</p>
