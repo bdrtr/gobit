@@ -247,7 +247,7 @@ curl -s -X POST localhost:9000/admin/v1/search/reindex -H "Authorization: Bearer
 # channel the URL names, and that channel has to be one the publishable key is
 # bound to -- a key naming a channel it does not hold gets a 403, not an empty
 # page. $SC is the channel id; the key's channels come back from
-# GET /admin/v1/api-keys.
+# GET /admin/v1/api-keys/{id}/sales-channels.
 curl -s "localhost:9000/store/v1/sales-channels/$SC/search?q=t-shirt" -H "x-publishable-api-key: $PK"
 ```
 
