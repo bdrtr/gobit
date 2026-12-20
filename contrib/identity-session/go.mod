@@ -9,7 +9,7 @@ module github.com/bdrtr/gobit/contrib/identity-session
 go 1.26.12
 
 require (
-	github.com/bdrtr/gobit v0.17.1
+	github.com/bdrtr/gobit v0.17.2
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/stretchr/testify v1.12.1

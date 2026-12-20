@@ -9,6 +9,13 @@ design. It is fixed with `1.0.0`.
 
 ## [Unreleased]
 
+## [0.17.2] — 2026-12-20
+
+Two fixes to the admin panel, found by operating it in a browser: the
+telephone order says when an installation cannot place one, and a return's
+row says what its refunds gave back. Nothing else changed; take gobit and
+both `contrib/` modules at v0.17.2 together.
+
 ### Fixed
 
 - **A return's row says what its refunds gave back** (D330). The order
